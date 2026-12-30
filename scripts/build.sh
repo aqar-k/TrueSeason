@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Build TrueSeason from source into build/realchunk.calcite.
+# Build TrueSeason from source into build/trueseason.calcite.
 # Requires the Calcite WASM toolchain (clang targeting wasm32 + wasm-ld),
 # plus python3/zip. Set CALX_TOOLCHAIN to override the clang directory.
 set -eu
@@ -27,7 +27,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 "$CLANG" --target=wasm32 -O2 -nostdlib -c src/mini_libc.c -o "$TMP/rc_mini.o"
-"$CLANG" --target=wasm32 -O2 -nostdlib -c src/realchunk.c -Isrc -Iinclude -o "$TMP/rc.o"
+"$CLANG" --target=wasm32 -O2 -nostdlib -c src/trueseason.c -Isrc -Iinclude -o "$TMP/rc.o"
 
 "$WASM_LD" --no-entry \
     --export=calcite_v1_plugin_abi \
@@ -37,7 +37,7 @@ trap 'rm -rf "$TMP"' EXIT
     --allow-undefined \
     -o build/plugin.wasm "$TMP/rc.o" "$TMP/rc_mini.o"
 
-rm -f build/realchunk.calcite
-zip -q -j build/realchunk.calcite plugin.toml build/plugin.wasm
+rm -f build/trueseason.calcite
+zip -q -j build/trueseason.calcite plugin.toml build/plugin.wasm
 
-echo "Built build/realchunk.calcite"
+echo "Built build/trueseason.calcite"

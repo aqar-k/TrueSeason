@@ -46,18 +46,18 @@ does not allow.
 
 ## Installation
 
-1. Download `build/realchunk.calcite` from this repository (or build it — see
+1. Download `build/trueseason.calcite` from this repository (or build it — see
    below).
 2. Copy it into your Calcite server's `plugins/` folder as
-   `realchunk.calcite` (plugin id `realchunk`).
+   `trueseason.calcite` (plugin id `trueseason`).
 3. Allow the plugin to run globally:
-   - add `realchunk` to `trusted-plugins` in `calcite.properties`
+   - add `trueseason` to `trusted-plugins` in `calcite.properties`
    - grant the declared capabilities in `plugins/capabilities.toml`
      (`events`, `commands`, `world_write`, `whole_world`, `persistence`)
-4. Restart the server, or run `/plugin reload realchunk`.
+4. Restart the server, or run `/plugin reload trueseason`.
 
 On first tick the plugin writes its config/state to
-`plugins/realchunk/config.toml`.
+`plugins/trueseason/config.toml`.
 
 ## Commands
 
@@ -104,7 +104,7 @@ plus `python3` and `zip`. Set `CALX_TOOLCHAIN` if clang is not under
 `~/.calx/toolchain/bin`.
 
 ```sh
-./scripts/build.sh            # builds build/realchunk.calcite
+./scripts/build.sh            # builds build/trueseason.calcite
 BUILD_PACKS=1 ./scripts/build.sh  # also regenerate packs_data.h + packs/out
 ```
 
@@ -112,12 +112,12 @@ The script runs:
 
 ```sh
 clang --target=wasm32 -O2 -nostdlib -c src/mini_libc.c -o rc_mini.o
-clang --target=wasm32 -O2 -nostdlib -c src/realchunk.c -Isrc -Iinclude -o rc.o
+clang --target=wasm32 -O2 -nostdlib -c src/trueseason.c -Isrc -Iinclude -o rc.o
 wasm-ld --no-entry \
   --export=calcite_v1_plugin_abi --export=calcite_v1_on_load \
   --export=calcite_v1_on_unload --export=calcite_v1_on_call --allow-undefined \
   -o build/plugin.wasm rc.o rc_mini.o
-zip -q -j build/realchunk.calcite plugin.toml build/plugin.wasm
+zip -q -j build/trueseason.calcite plugin.toml build/plugin.wasm
 ```
 
 ### Plugin manifest
@@ -125,7 +125,7 @@ zip -q -j build/realchunk.calcite plugin.toml build/plugin.wasm
 `plugin.toml` declares:
 
 ```toml
-id = "realchunk"
+id = "trueseason"
 name = "TrueSeason"
 version = "0.1.0"
 api_version = "1.24"
@@ -135,7 +135,7 @@ capabilities = ["events", "commands", "world_write", "whole_world", "persistence
 ## Project layout
 
 ```
-src/realchunk.c      plugin implementation
+src/trueseason.c      plugin implementation
 src/mini_libc.c      minimal libc shim for wasm32
 src/packs_data.h     embedded resource-pack arrays (generated)
 include/calcite_v1.h Calcite plugin API header

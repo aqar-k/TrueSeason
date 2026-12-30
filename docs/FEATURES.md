@@ -13,7 +13,7 @@ MC 26.3 Fabric).
 - `/season storm off` ends an active gale/blizzard
 - `/season status`, `/season help`, `/season set`, `/season wind`,
   `/season timelapse`, `/season reload`, `/season pack`, `/season debug`
-- Config/state persisted to `plugins/realchunk/config.toml`
+- Config/state persisted to `plugins/trueseason/config.toml`
 
 ### World simulation
 - Biome exclusion via surface-block heuristics (desert/jungle/savanna
