@@ -3012,6 +3012,22 @@ static void regrow_tree_leaves(uint64_t ctx, uint64_t world, int32_t x, int32_t 
     if (!confirmed_tree_log(ctx, world, x, top_log_y, z, species)) return;
     uint32_t leaf = leaf_state_for_log(ctx, species);
     if (!leaf) return;
+    /* Never layer a new crown onto a tree that still has leaves: that stacks a
+       second crown under/over the existing one. Only regrow a stripped tree. */
+    for (int dy = 1; dy <= 4; dy++) {
+        int rad = dy <= 2 ? 2 : 1;
+        for (int dx = -rad; dx <= rad; dx++) {
+            for (int dz = -rad; dz <= rad; dz++) {
+                if (dx * dx + dz * dz > (dy <= 1 ? 5 : 4)) continue;
+                uint32_t cur = 0;
+                if (get_block(ctx, world, x + dx, top_log_y + dy, z + dz, &cur) < 0) continue;
+                char full[200], b[64];
+                if (!get_state_name(ctx, cur, full, sizeof(full))) continue;
+                state_base(full, b, sizeof(b));
+                if (is_leaf_base(b)) return;
+            }
+        }
+    }
     for (int dy = 1; dy <= 4; dy++) {
         int rad = dy <= 2 ? 2 : 1;
         for (int dx = -rad; dx <= rad; dx++) {
