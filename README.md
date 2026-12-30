@@ -5,7 +5,7 @@ seasons, wind, moving dunes and temperature. Inspired by
 [RealChunk](https://realchunk.com/). Works for both **Java** and **Bedrock
 (Geyser)** players with no client mods.
 
-![preview](assets/preview.png)
+![preview](assets/thumbnail.png)
 
 ## Features
 
