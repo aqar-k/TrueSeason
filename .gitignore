@@ -1,0 +1,11 @@
+# Local reference material (large video/screenshots) — not part of the plugin
+/refrence/
+
+# Build intermediates
+/build/*.o
+/build/*.wat
+/build/*_dbg.*
+/build/*.bak
+
+# OS/editor noise
+.DS_Store
