@@ -1,260 +1,416 @@
 #!/usr/bin/env python3
-"""Generate the 1920x1080 TrueSeason store thumbnail (assets/thumbnail.png)."""
-import math
-import random
-import os
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+"""Generate the 1920x1080 TrueSeason store thumbnail (assets/thumbnail.png).
 
-S = 2  # supersample factor
-W, H = 1920 * S, 1080 * S
+Pixel-art landscape at 480x270 scaled 4x, ordered dithering, Calcite-blue
+palette with seasonal accents, matching the calcitemc.com plugin cards.
+"""
+import math
+import os
+import random
+from PIL import Image, ImageDraw, ImageFont
+
+LW, LH = 480, 270
+SCALE = 4
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "thumbnail.png")
 FONT_BOLD = "/usr/share/fonts/noto/NotoSans-Bold.ttf"
 if not os.path.exists(FONT_BOLD):
     FONT_BOLD = "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
 
-rnd = random.Random(7)
+rnd = random.Random(23)
+BAYER = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5],
+]
 
-img = Image.new("RGB", (W, H))
-d = ImageDraw.Draw(img)
+
+def bth(x, y):
+    return (BAYER[y & 3][x & 3] + 0.5) / 16.0
 
 
-def lerp(a, b, t):
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def vgradient(top, bottom, y0=0, y1=H):
-    for y in range(y0, y1):
-        c = lerp(top, bottom, (y - y0) / max(1, y1 - y0 - 1))
-        d.line([(0, y), (W, y)], fill=c)
+def dither(a, b, t, x, y):
+    return b if bth(x, y) < t else a
 
 
-# season palette across x: spring, summer, autumn, winter
-def season_at(x):
-    t = x / W * 4.0
-    if t < 1: return 0, t
-    if t < 2: return 1, t - 1
-    if t < 3: return 2, t - 2
-    return 3, t - 3
+# palette
+NAVY = (8, 20, 82)
+BG0 = (10, 30, 122)
+BG1 = (17, 46, 166)
+BG2 = (30, 78, 216)
+BG3 = (66, 120, 242)
+BG4 = (132, 174, 252)
+PALE = (208, 228, 255)
+WHITE = (255, 255, 255)
+
+GRASS_D = (26, 104, 72)
+GRASS = (52, 156, 82)
+GRASS_L = (112, 204, 112)
+SPR_D = (188, 96, 150)
+SPR = (238, 142, 186)
+SPR_L = (255, 202, 224)
+
+SUM_D = (24, 112, 58)
+SUM = (54, 160, 74)
+SUM_L = (116, 208, 96)
+
+AUT_D = (118, 54, 32)
+AUT = (192, 90, 38)
+AUT_L = (238, 134, 42)
+GOLD = (246, 192, 74)
+AUT_GREEN = (142, 146, 58)
+
+SNOW_D = (164, 198, 238)
+SNOW = (226, 240, 255)
+ICE = (120, 172, 234)
+PINE = (68, 120, 118)
+PINE_D = (44, 90, 98)
+PINE_L = (100, 154, 140)
+
+TRUNK = (92, 58, 36)
+TRUNK_L = (134, 88, 52)
+
+SAND_D = (198, 152, 84)
+SAND = (244, 210, 132)
+SAND_L = (255, 236, 182)
+
+img = Image.new("RGB", (LW, LH))
+px = img.load()
+
+# ---- sky: dithered vertical gradient ----
+SKY_STOPS = [(0.00, BG0), (0.30, BG1), (0.58, BG2), (0.80, BG3), (0.94, BG4)]
+for y in range(LH):
+    u = y / float(LH)
+    for x in range(LW):
+        for i in range(len(SKY_STOPS) - 1):
+            p0, c0 = SKY_STOPS[i]
+            p1, c1 = SKY_STOPS[i + 1]
+            if u <= p1 or i == len(SKY_STOPS) - 2:
+                t = (u - p0) / (p1 - p0)
+                px[x, y] = dither(c0, c1, t, x, y)
+                break
+
+# stars
+for _ in range(90):
+    x = rnd.randint(0, LW - 1)
+    y = rnd.randint(0, int(LH * 0.62))
+    c = WHITE if rnd.random() < 0.5 else PALE
+    px[x, y] = c
+    if rnd.random() < 0.18:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= x + dx < LW and 0 <= y + dy < LH:
+                px[x + dx, y + dy] = BG4
+
+# moon (upper right)
+MX, MY, MR = 412, 56, 21
+for y in range(MY - MR - 2, MY + MR + 3):
+    for x in range(MX - MR - 2, MX + MR + 3):
+        if 0 <= x < LW and 0 <= y < LH:
+            dx, dy = x - MX, y - MY
+            dist = math.sqrt(dx * dx + dy * dy)
+            if dist <= MR:
+                # dithered shading toward bottom right
+                sh = 0.25 + 0.55 * ((dx * 0.5 + dy) / (MR * 1.4))
+                c = dither(WHITE, PALE, sh, x, y)
+                px[x, y] = c
+            elif dist <= MR + 6:
+                px[x, y] = dither(BG3, BG4, 0.55 * (1 - (dist - MR) / 6.0), x, y)
+# craters
+for cx, cy, r in [(-6, -5, 4), (4, 3, 5), (-2, 8, 3), (8, -7, 2)]:
+    for y in range(MY + cy - r, MY + cy + r + 1):
+        for x in range(MX + cx - r, MX + cx + r + 1):
+            if (x - MX - cx) ** 2 + (y - MY - cy) ** 2 <= r * r:
+                if 0 <= x < LW and 0 <= y < LH:
+                    px[x, y] = dither(PALE, BG4, 0.5, x, y)
+
+# puffy blocky pixel clouds (right/mid, away from title area)
+def cloud(cx, cy, w, blocks):
+    for dx, dy, bw, bh in blocks:
+        for yy in range(cy + dy, cy + dy + bh):
+            for xx in range(cx + dx, cx + dx + bw):
+                if 0 <= xx < LW and 0 <= yy < LH:
+                    row = (yy - cy - dy) / max(1.0, bh - 1.0)
+                    if row < 0.35:
+                        c = WHITE if bth(xx, yy) < 0.45 else PALE
+                    elif row < 0.75:
+                        c = PALE if bth(xx, yy) < 0.55 else BG4
+                    else:
+                        c = BG4 if bth(xx, yy) < 0.6 else BG3
+                    px[xx, yy] = c
 
 
-SKY = [(110, 190, 255), (64, 146, 240), (238, 176, 110), (176, 214, 245)]
-SKY_TXT = [(238, 246, 255), (238, 248, 255), (250, 226, 190), (236, 246, 255)]
-
-
-def smoothstep(t):
-    t = max(0.0, min(1.0, t))
-    return t * t * (3 - 2 * t)
-
-
-def sky_cols(x):
-    u = x / W * 4.0 - 0.5
-    u = max(0.0, min(3.0, u))
-    i = min(3, int(u))
-    j = min(3, i + 1)
-    f = smoothstep(u - i)
-    return lerp(SKY[i], SKY[j], f), lerp(SKY_TXT[i], SKY_TXT[j], f)
-
-
-# sky vertical gradient with blended per-column season tones
-for y in range(H):
-    sky_t = min(1.0, y / (H * 0.82))
-    row = Image.new("RGB", (W, 1))
-    px = row.load()
-    for x in range(0, W, 2):
-        top, bot = sky_cols(x)
-        c = lerp(top, bot, sky_t)
-        px[x, 0] = c
-        if x + 1 < W: px[x + 1, 0] = c
-    img.paste(row, (0, y))
-
-# soften sky washes
-wash = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-wd = ImageDraw.Draw(wash)
-# sun in summer quadrant
-sx, sy = int(W * 0.36), int(H * 0.20)
-for r, a in [(260 * S, 40), (170 * S, 80), (110 * S, 255)]:
-    wd.ellipse([sx - r, sy - r, sx + r, sy + r], fill=(255, 236, 150, a))
-img = Image.alpha_composite(img.convert("RGBA"), wash).convert("RGB")
-d = ImageDraw.Draw(img)
-
-# clouds
-def cloud(cx, cy, w):
-    bw = w
-    bh = int(bw * 0.24)
-    boxes = [
-        (cx - bw // 2, cy, bw, bh),
-        (cx - bw // 3, cy - bh // 2, int(bw * 0.45), bh),
-        (cx + bw // 10, cy - int(bh * 0.7), int(bw * 0.32), bh),
+def cloud_shape(w):
+    w = max(20, w)
+    a = int(w * 0.42)
+    return [
+        (-w // 2, 0, w, 4),
+        (-w // 2 + int(w * 0.12), -3, a, 4),
+        (-w // 2 + int(w * 0.42), -5, int(w * 0.30), 4),
+        (-w // 2 + int(w * 0.55), -2, int(w * 0.34), 3),
     ]
-    for bx, by, bww, bhh in boxes:
-        wd2 = ImageDraw.Draw(img)
-        wd2.rounded_rectangle([bx, by, bx + bww, by + bhh], radius=bhh // 2, fill=(255, 255, 255))
-
-for cx, cy, cw in [(260, 360, 300), (1050, 250, 260), (1650, 400, 340), (3050, 300, 320), (2380, 470, 240)]:
-    cloud(cx * S // 2, cy * S // 2, cw * S // 2)
 
 
-def block(x, y, s, col, shade=0.86):
-    """One voxel cube face."""
-    x, y, s = int(x), int(y), int(s)
-    d.rectangle([x, y, x + s, y + s], fill=col)
-    d.rectangle([x + int(s * 0.12), y + int(s * 0.12), x + int(s * 0.72), y + int(s * 0.72)],
-                fill=tuple(min(255, int(c * 1.06)) for c in col))
-    d.rectangle([x, y + int(s * 0.8), x + s, y + s],
-                fill=tuple(int(c * shade) for c in col))
+for cx, cy, cw in [(300, 58, 46), (370, 118, 62), (262, 112, 38)]:
+    cloud(cx, cy, cw, cloud_shape(cw))
+
+# distant mountain ridges (two dithered layers)
+for x in range(LW):
+    h1 = int(158 + 20 * math.sin(x * 0.021 + 0.7) + 10 * math.sin(x * 0.053 + 2.1))
+    for y in range(max(0, h1), LH):
+        px[x, y] = dither(BG2, BG3, 0.35 + 0.25 * ((y - h1) / 60.0), x, y)
+for x in range(LW):
+    h2 = int(176 + 11 * math.sin(x * 0.031 + 2.4) + 5 * math.sin(x * 0.081 + 0.4))
+    for y in range(max(0, h2), LH):
+        px[x, y] = dither(BG1, BG2, 0.45 + 0.3 * ((y - h2) / 40.0), x, y)
+
+# ---- ground with four seasonal bands ----
+ZONE_X = [0, 120, 240, 360, 480]
 
 
-def tree(x, base_y, scale, leaf_cols, snow=False, trunk_col=(97, 62, 38)):
-    b = int(26 * scale * S)
-    bh = int(6.5 * scale * S)
-    # trunk
-    for i in range(6):
-        block(x, base_y - (i + 1) * b, b, trunk_col, 0.78)
-    # crown: voxel blob
-    layers = [2, 4, 4, 3, 2]
-    cw = b
-    for ly, cnt in enumerate(layers):
-        y = base_y - bh - (5 - ly) * b
-        start = x - (cnt // 2) * cw
-        for cxi in range(cnt):
-            col = leaf_cols[(ly + cxi) % len(leaf_cols)]
-            block(start + cxi * cw, y, cw, col)
-            if snow and ly <= 1:
-                d.rectangle([start + cxi * cw + 2, y + 2, start + cxi * cw + cw - 2, y + int(cw * 0.3)],
-                            fill=(245, 251, 255))
-
-
-# terrain grid
-BS = int(24 * S)  # voxel block size for ground
-GROUND_Y = int(H * 0.72)
+def zone(x):
+    for i in range(4):
+        if x < ZONE_X[i + 1]:
+            return i
+    return 3
 
 
 def ground_top(x):
-    si, _ = season_at(x)
-    t = x / W * math.tau
-    h = 40 * S + 26 * S * math.sin(t * 1.3 + 0.4) + 14 * S * math.sin(t * 3.1 + 1.7)
-    return int(GROUND_Y + h)
+    t = x / float(LW) * math.tau
+    h = 196 + 9 * math.sin(t * 1.4 + 0.5) + 4 * math.sin(t * 3.3 + 1.2)
+    return int(round(h / 2.0) * 2)  # 2px steps -> blocky terrain
 
 
-cols = W // BS + 2
-tops = []
-for ci in range(cols):
-    x = ci * BS + BS // 2
-    tops.append(ground_top(x))
+GTOP = [ground_top(x) for x in range(LW)]
 
-for ci in range(cols):
-    x = ci * BS
-    si, _ = season_at(x + BS // 2)
-    top = tops[ci] // BS * BS
-    for y in range(top, H, BS):
-        depth = (y - top) // BS
-        if si == 3:  # winter
-            col = (238, 247, 255) if depth == 0 else ((196, 220, 243) if depth < 2 else (128, 160, 194))
-        elif si == 0:  # spring
-            col = (96, 196, 76) if depth == 0 else ((118, 82, 50) if depth < 3 else (96, 96, 100))
-        elif si == 1:  # summer
-            col = (88, 176, 62) if depth == 0 else ((205, 178, 86) if depth == 1 else (118, 84, 54))
-        else:  # autumn
-            col = (168, 148, 66) if depth == 0 else ((124, 88, 46) if depth < 3 else (98, 96, 96))
-        jitter = int(rnd.uniform(-8, 8))
-        col = tuple(max(0, min(255, c + jitter)) for c in col)
-        block(x, y, BS, col)
 
-# depth haze at horizon
-haze = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-hd = ImageDraw.Draw(haze)
-for y in range(GROUND_Y - 40 * S, GROUND_Y + 110 * S):
-    a = int(70 * (1 - abs(y - GROUND_Y) / (110.0 * S)))
-    hd.line([(0, y), (W, y)], fill=(210, 235, 255, max(0, a)))
-img = Image.alpha_composite(img.convert("RGBA"), haze).convert("RGB")
-d = ImageDraw.Draw(img)
+def ground_px(z, x, y, d):
+    if z == 0:  # spring
+        if d < 3: return GRASS_L
+        if d < 6: return GRASS
+        return dither(GRASS, GRASS_D, min(1.0, (d - 6) / 26.0), x, y)
+    if z == 1:  # summer
+        if d < 3: return SUM_L
+        if d < 6: return SUM
+        return dither(SUM, SUM_D, min(1.0, (d - 6) / 26.0), x, y)
+    if z == 2:  # autumn
+        if d < 3: return GOLD
+        if d < 6: return AUT_GREEN
+        return dither(AUT_GREEN, AUT_D, min(1.0, (d - 6) / 26.0), x, y)
+    # winter
+    if d < 5: return SNOW
+    if d < 9: return dither(SNOW, SNOW_D, 0.5, x, y)
+    return dither(SNOW_D, ICE, min(1.0, (d - 9) / 30.0), x, y)
+
+
+BLEND = 8
+
+
+def borders_at(y):
+    return [ZONE_X[i + 1] + int(7 * math.sin(y * 0.17 + i * 1.9)
+                                 + 3 * math.sin(y * 0.43 + i * 0.7))
+            for i in range(3)]
+
+
+for x in range(LW):
+    top = GTOP[x]
+    for y in range(top, LH):
+        d = y - top
+        bs = borders_at(y)
+        z = 0
+        while z < 3 and x >= bs[z]:
+            z += 1
+        c = ground_px(z, x, y, d)
+        # dithered blend around the wavy border
+        if z < 3:
+            dist = bs[z] - x
+            if 0 <= dist < BLEND:
+                t = (BLEND - dist) / (BLEND + 1.0)
+                if bth(x + (y // 3), y) < t * 0.85:
+                    c = ground_px(z + 1, x, y, d)
+        elif z > 0:
+            dist = x - bs[z - 1]
+            if 0 <= dist < BLEND:
+                t = (BLEND - dist) / (BLEND + 1.0)
+                if bth(x + (y // 3), y) < t * 0.85:
+                    c = ground_px(z - 1, x, y, d)
+        px[x, y] = c
+
+
+def pfill(x0, y0, x1, y1, col):
+    for yy in range(int(y0), int(y1)):
+        for xx in range(int(x0), int(x1)):
+            if 0 <= xx < LW and 0 <= yy < LH:
+                px[xx, yy] = col
+
+
+def pshade_rect(x0, y0, x1, y1, base, light, dark, mode="dither"):
+    for yy in range(int(y0), int(y1)):
+        for xx in range(int(x0), int(x1)):
+            if 0 <= xx < LW and 0 <= yy < LH:
+                fx = (xx - x0) / max(1, (x1 - x0 - 1))
+                fy = (yy - y0) / max(1, (y1 - y0 - 1))
+                if fy < 0.22 or fx < 0.16:
+                    px[xx, yy] = dither(light, base, 0.35, xx, yy)
+                elif fy > 0.68 or fx > 0.84:
+                    px[xx, yy] = dither(dark, base, 0.45, xx, yy)
+                else:
+                    px[xx, yy] = base
+
+
+def tree_clusters(x, base_y, size, lightc, basec, darkc, tw):
+    th = int(18 * size)
+    pshade_rect(x - tw, base_y - th, x + tw, base_y, TRUNK, TRUNK_L, TRUNK, )
+    # canopy block clusters around top of trunk
+    ty = base_y - th
+    clusters = [
+        (-int(16 * size), -int(20 * size), int(22 * size), int(17 * size)),
+        (-int(3 * size), -int(27 * size), int(20 * size), int(18 * size)),
+        (-int(12 * size), -int(9 * size), int(19 * size), int(15 * size)),
+        (int(3 * size), -int(12 * size), int(16 * size), int(14 * size)),
+    ]
+    for cx, cy, cw, ch in clusters:
+        pshade_rect(x + cx, ty + cy, x + cx + cw, ty + cy + ch, basec, lightc, darkc)
+
+
+def pine_tree(x, base_y, size):
+    th = int(10 * size)
+    pshade_rect(x - 2, base_y - th, x + 3, base_y, TRUNK, TRUNK_L, TRUNK)
+    y = base_y - th
+    tiers = [(30, 9), (25, 9), (20, 8), (14, 8), (9, 7)]
+    for i, (w, hh) in enumerate(tiers):
+        ww = int(w * size)
+        hh = int(hh * size)
+        y -= hh - 2
+        for yy in range(y, y + hh):
+            for xx in range(x - ww // 2, x + ww // 2 + 1):
+                if 0 <= xx < LW and 0 <= yy < LH:
+                    hy = yy - y
+                    if hy < 2 or (hy < 4 and bth(xx, yy) < 0.45):
+                        px[xx, yy] = dither(WHITE, SNOW, 0.6, xx, yy)
+                    elif hy > hh - 2:
+                        px[xx, yy] = dither(PINE, PINE_D, 0.5, xx, yy)
+                    else:
+                        px[xx, yy] = dither(PINE_L, PINE, 0.35, xx, yy)
+        y += 2
+
 
 # trees per season
-SPRING_LEAVES = [(242, 156, 196), (248, 186, 214), (214, 236, 122), (236, 142, 186)]
-SUMMER_LEAVES = [(62, 150, 46), (78, 172, 58), (96, 190, 72)]
-AUTUMN_LEAVES = [(226, 112, 38), (240, 150, 42), (196, 76, 34), (236, 186, 62)]
-WINTER_LEAVES = [(96, 140, 120), (112, 156, 134), (78, 118, 104)]
+for x, sz in [(54, 0.95), (150, 1.0), (246, 0.95), (300, 1.05), (394, 1.05), (432, 0.9)]:
+    z = zone(x)
+    by = GTOP[x] + 2
+    if z == 0:
+        tree_clusters(x, by, sz, SPR_L, SPR, SPR_D, 3)
+    elif z == 1:
+        tree_clusters(x, by, sz, GRASS_L, SUM, SUM_D, 3)
+    elif z == 2:
+        tree_clusters(x, by, sz, GOLD, AUT, AUT_D, 3)
+    else:
+        pine_tree(x, by, sz)
 
-tree_specs = [
-    (120, 1.9, SPRING_LEAVES, False),
-    (330, 2.4, SPRING_LEAVES, False),
-    (560, 2.0, SUMMER_LEAVES, False),
-    (760, 2.6, SUMMER_LEAVES, False),
-    (1060, 2.2, AUTUMN_LEAVES, False),
-    (1300, 2.7, AUTUMN_LEAVES, False),
-    (1460, 1.9, WINTER_LEAVES, True),
-    (1650, 2.5, WINTER_LEAVES, True),
-    (1830, 2.0, WINTER_LEAVES, True),
-]
-for tx, sc, cols_pal, snow in tree_specs:
-    x = int(tx * S)
-    base = ground_top(x) + 4 * S
-    tree(x - int(13 * sc * S), base, sc, cols_pal, snow=snow)
+# smaller background trees
+for x, sz in [(98, 0.65), (200, 0.7), (342, 0.7), (454, 0.65)]:
+    z = zone(x)
+    by = GTOP[x] + 2
+    if z == 0:
+        tree_clusters(x, by, sz, SPR_L, SPR, SPR_D, 2)
+    elif z == 1:
+        tree_clusters(x, by, sz, GRASS_L, SUM, SUM_D, 2)
+    elif z == 2:
+        tree_clusters(x, by, sz, AUT_L, AUT, AUT_D, 2)
+    else:
+        pine_tree(x, by, sz)
 
-# foreground dune / windswept sand band across center
-dune = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-dd = ImageDraw.Draw(dune)
-pts_top = []
-for x in range(0, W + 8, 8):
-    t = x / W
-    y = int(H * (0.80 + 0.05 * math.sin(t * math.tau * 1.5 + 0.6)))
-    pts_top.append((x, y))
-poly = pts_top + [(W, H), (0, H)]
-dd.polygon(poly, fill=(226, 196, 124, 235))
-# shaded lee sides
-for x in range(0, W, 4):
-    t = x / W
-    y = int(H * (0.80 + 0.05 * math.sin(t * math.tau * 1.5 + 0.6)))
-    if math.cos(t * math.tau * 1.5 + 0.6) < -0.3:
-        dd.rectangle([x, y, x + 4, y + 30 * S], fill=(196, 160, 92, 235))
-img = Image.alpha_composite(img.convert("RGBA"), dune).convert("RGB")
-d = ImageDraw.Draw(img)
+# falling leaves / petals / snow specks
+for _ in range(45):
+    x = rnd.randint(0, 120); y = rnd.randint(105, 225)
+    px[x, y] = SPR_L if rnd.random() < 0.6 else SPR
+for _ in range(55):
+    x = rnd.randint(240, 360); y = rnd.randint(95, 230)
+    px[x, y] = rnd.choice([AUT_L, AUT, GOLD])
+for _ in range(110):
+    x = rnd.randint(360, LW - 1); y = rnd.randint(40, 250)
+    px[x, y] = WHITE if rnd.random() < 0.7 else SNOW
 
-# wind streaks
-for i in range(14):
-    x = rnd.randint(0, W - 300 * S)
-    y = rnd.randint(int(H * 0.45), int(H * 0.72))
-    ln = rnd.randint(90, 220) * S
-    d.arc([x, y, x + ln, y + 40 * S], 195, 345, fill=(255, 255, 255), width=3 * S)
+# ---- foreground wind-swept dune ----
+def dune_top(x):
+    u = (x - 60) / 360.0
+    if u < 0 or u > 1:
+        return None
+    ridge = (30 * math.sin(u * math.pi) ** 1.15
+             + 12 * math.sin(u * math.pi * 2.1 + 0.4)
+             + 8 * math.sin(u * math.pi * 3.7 + 1.3))
+    return int(round((LH - 8 - ridge) / 2.0) * 2)
 
-# falling leaves (autumn quadrant) and snow (winter quadrant)
-for i in range(90):
-    x = rnd.randint(int(W * 0.50), int(W * 0.75))
-    y = rnd.randint(int(H * 0.18), int(H * 0.78))
-    r = rnd.randint(4, 9) * S
-    c = AUTUMN_LEAVES[i % len(AUTUMN_LEAVES)]
-    d.ellipse([x, y, x + r, y + r], fill=c)
-for i in range(160):
-    x = rnd.randint(int(W * 0.75), W - 4)
-    y = rnd.randint(int(H * 0.08), int(H * 0.80))
-    r = rnd.randint(2, 6) * S
-    d.ellipse([x, y, x + r, y + r], fill=(255, 255, 255))
 
-# title with shadow (auto-fit to a safe width)
+for x in range(60, 420):
+    dt = dune_top(x)
+    if dt is None:
+        continue
+    # windward vs lee side determined by local slope
+    slope = (dune_top(x + 2) or dt) - (dune_top(x - 2) or dt)
+    for y in range(dt, LH):
+        d = y - dt
+        if d < 3:
+            c = dither(SAND_L, SAND, 0.25, x, y)
+        elif slope > 0 and d < 26:
+            # shaded lee face
+            c = dither(SAND, SAND_D, min(1.0, 0.25 + d / 30.0), x, y)
+        elif d < 12:
+            c = dither(SAND, SAND_L, 0.3, x, y)
+        else:
+            c = dither(SAND, SAND_D, min(1.0, (d - 12) / 28.0), x, y)
+        # ripple lines
+        if d in (9, 17, 25) and bth(x, y) < 0.55:
+            c = SAND_D if slope <= 0 else SAND
+        px[x, y] = c
+
+# wind streaks on the dune
+for _ in range(10):
+    x = rnd.randint(120, 360)
+    y = rnd.randint(LH - 34, LH - 16)
+    ln = rnd.randint(14, 34)
+    for i in range(ln):
+        if 0 <= x + i < LW and 0 <= y - i // 6 < LH:
+            if (i % 3) != 0:
+                px[x + i, y - i // 6] = SAND_L if bth(x + i, y) < 0.6 else WHITE
+
+# upscale pixel art to 1920x1080
+out = img.resize((1920, 1080), Image.NEAREST).convert("RGBA")
+d = ImageDraw.Draw(out)
+
+# ---- title + tagline (crisp, top-left like the other Calcite cards) ----
 title = "TrueSeason"
 sub = "Seasons, wind and dunes for Calcite"
-fs = 320 * S
-while fs > 100 * S:
-    font_title = ImageFont.truetype(FONT_BOLD, fs)
-    tb = d.textbbox((0, 0), title, font=font_title)
-    if tb[2] - tb[0] <= 1500 * S:
-        break
-    fs -= 6 * S
-font_sub = ImageFont.truetype(FONT_BOLD, 72 * S)
-tx, ty = 90 * S, 30 * S
-for off in [(12, 14), (8, 10), (5, 7)]:
-    d.text((tx + off[0] * S // 2, ty + off[1] * S // 2), title, font=font_title, fill=(14, 44, 96))
-d.text((tx, ty), title, font=font_title, fill=(255, 255, 255))
-# subtitle pill (below the title glyphs)
-bbox = d.textbbox((0, 0), sub, font=font_sub)
-pad_x, pad_y = 26 * S, 14 * S
-bx, by = tx + 4 * S, ty + tb[3] + 40 * S
-d.rounded_rectangle([bx + bbox[0] - pad_x, by + bbox[1] - pad_y,
-                     bx + bbox[2] + pad_x, by + bbox[3] + pad_y],
-                    radius=18 * S, fill=(10, 40, 90))
-d.text((bx, by), sub, font=font_sub, fill=(235, 248, 255))
+font_title = ImageFont.truetype(FONT_BOLD, 150)
+font_sub = ImageFont.truetype(FONT_BOLD, 46)
+tx, ty = 64, 48
+tb = d.textbbox((0, 0), title, font=font_title)
+sb = d.textbbox((0, 0), sub, font=font_sub)
 
-img = img.resize((1920, 1080), Image.LANCZOS)
+# soft dark band behind text for contrast
+band = Image.new("RGBA", out.size, (0, 0, 0, 0))
+bd = ImageDraw.Draw(band)
+for i in range(150):
+    a = int(120 * (1 - i / 150.0) ** 1.5)
+    bd.rectangle([0, i, 1100, i + 1], fill=(8, 22, 78, a))
+out = Image.alpha_composite(out, band).convert("RGBA")
+d = ImageDraw.Draw(out)
+
+for off, col in [((5, 6), (6, 16, 60)), ((3, 4), (6, 16, 60)), ((2, 2), (6, 16, 60))]:
+    d.text((tx + off[0], ty + off[1]), title, font=font_title, fill=col)
+d.text((tx, ty), title, font=font_title, fill=WHITE)
+
+sy = ty + tb[3] + 26
+for off in [(3, 4), (2, 2)]:
+    d.text((tx + 2 + off[0], sy + off[1]), sub, font=font_sub, fill=(6, 16, 60))
+d.text((tx + 2, sy), sub, font=font_sub, fill=PALE)
+
+out = out.convert("RGB")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
-img.save(OUT, "PNG", optimize=True)
-print("wrote", os.path.abspath(OUT), img.size)
+out.save(OUT, "PNG", optimize=True)
+print("wrote", os.path.abspath(OUT), out.size)
