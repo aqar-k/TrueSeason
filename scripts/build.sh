@@ -10,6 +10,7 @@ cd "$ROOT"
 TOOLCHAIN=${CALX_TOOLCHAIN:-"$HOME/.calx/toolchain/bin"}
 CLANG=${CLANG:-"$TOOLCHAIN/clang"}
 WASM_LD=${WASM_LD:-wasm-ld}
+CALCITE=${CALCITE:-calcite}
 
 if [ ! -x "$CLANG" ]; then
     echo "clang not found at $CLANG (set CALX_TOOLCHAIN)" >&2
@@ -38,6 +39,15 @@ trap 'rm -rf "$TMP"' EXIT
     -o build/plugin.wasm "$TMP/rc.o" "$TMP/rc_mini.o"
 
 rm -f build/trueseason.calcite
-zip -q -j build/trueseason.calcite plugin.toml build/plugin.wasm
+if command -v "$CALCITE" >/dev/null 2>&1 || [ -x "$CALCITE" ]; then
+    mkdir -p "$TMP/package"
+    cp plugin.toml "$TMP/package/plugin.toml"
+    cp build/plugin.wasm "$TMP/package/plugin.wasm"
+    "$CALCITE" --pack-plugin "$TMP/package"
+    cp "$TMP/package.calcite" build/trueseason.calcite
+else
+    echo "warning: calcite CLI not found (set CALCITE=/path/to/calcite); using zip fallback — the plugin store requires calcite --pack-plugin" >&2
+    zip -q -j build/trueseason.calcite plugin.toml build/plugin.wasm
+fi
 
 echo "Built build/trueseason.calcite"

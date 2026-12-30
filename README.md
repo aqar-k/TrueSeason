@@ -117,8 +117,14 @@ wasm-ld --no-entry \
   --export=calcite_v1_plugin_abi --export=calcite_v1_on_load \
   --export=calcite_v1_on_unload --export=calcite_v1_on_call --allow-undefined \
   -o build/plugin.wasm rc.o rc_mini.o
-zip -q -j build/trueseason.calcite plugin.toml build/plugin.wasm
+mkdir -p package
+cp plugin.toml package/ && cp build/plugin.wasm package/plugin.wasm
+calcite --pack-plugin package          # writes package.calcite (rename to trueseason.calcite)
 ```
+
+The bundle is packed with `calcite --pack-plugin`, which produces the archive
+layout the Calcite plugin store expects. Set `CALCITE=/path/to/calcite` if the
+CLI is not on `PATH`.
 
 ### Plugin manifest
 
