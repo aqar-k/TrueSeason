@@ -97,7 +97,9 @@ publish check requires it and Bedrock ignores it), and embeds them into
 per-season download links on join via `resource_pack_url`. `/season pack
 [season]` resends the links; `/season status` shows which packs are published.
 
-Prebuilt packs are checked into `packs/out/`.
+Prebuilt packs are checked into `packs/out/`. Java packs ship untinted leaf
+models (`cube_all` overrides) so authored colours render identically on
+vanilla and Sodium without relying on colormap support.
 
 ## Building from source
 

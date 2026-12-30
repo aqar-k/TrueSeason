@@ -70,8 +70,8 @@ def java_pack(description, winter):
             "pack": {
                 "description": description,
                 "pack_format": 104,
-                "min_format": [104, 0],
-                "max_format": [104, 0],
+                "min_format": 104,
+                "max_format": 104,
             }
         }
         z.writestr("pack.mcmeta", json.dumps(meta))
@@ -80,6 +80,14 @@ def java_pack(description, winter):
             data = leaf_png(base, seed=1000 + i + (500 if winter else 0),
                             transparent=0.08 if winter else 0.12)
             z.writestr(f"assets/minecraft/textures/block/{name}.png", data)
+            # Override the vanilla leaves model (which tints via biome foliage color)
+            # with an untinted cube, so the authored seasonal colors render the same
+            # on vanilla and Sodium without depending on colormap support.
+            model = {
+                "parent": "minecraft:block/cube_all",
+                "textures": {"all": f"minecraft:block/{name}"},
+            }
+            z.writestr(f"assets/minecraft/models/block/{name}.json", json.dumps(model))
     return buf.getvalue()
 
 
