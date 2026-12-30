@@ -3,3 +3,38 @@ name = "TrueSeason"
 version = "0.1.0"
 api_version = "1.24"
 capabilities = ["events", "commands", "world_write", "whole_world", "persistence"]
+
+[directory]
+summary = "Seasons, wind, moving dunes and temperature for Calcite servers. Snow, leaves, blizzards and seasonal weather on Java and Bedrock."
+category = "world"
+tags = ["seasons", "weather", "wind", "temperature", "dunes"]
+homepage = "https://github.com/aqar-k/TrueSeason"
+source = "https://github.com/aqar-k/TrueSeason"
+issues = "https://github.com/aqar-k/TrueSeason/issues"
+license = "MIT"
+notes = "Initial release of TrueSeason: seasons and timelapse, global loaded-chunk world simulation (snow, ice, leaf fall/regrowth, droughts, fires, heat, dunes, avalanches, mob swaps), wind and named storms, seasonal weather, fall/winter Java + Bedrock resource packs (Sodium-compatible)."
+description_file = "assets/description.md"
+commands = [
+    "/season status",
+    "/season help",
+    "/season set <spring|summer|fall|winter> [0-100]",
+    "/season length <days>",
+    "/season hold",
+    "/season resume",
+    "/season storm <gale|blizzard|off> [seconds]",
+    "/season blizzards <on|off>",
+    "/season wind <north|east|south|west|degrees>",
+    "/season timelapse",
+    "/season dunes <on|off>",
+    "/season dunes area <x> <z> <radius>|off",
+    "/season freezing <on|off>",
+    "/season pack [season]",
+    "/season reload",
+    "/season debug <x> <z> [passes]",
+]
+
+[[directory.compatibility]]
+mc_version = "26.4.1"
+protocol = 779
+calcite_version = "1.0.0"
+players = "no_client_install"

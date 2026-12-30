@@ -39,15 +39,16 @@ trap 'rm -rf "$TMP"' EXIT
     -o build/plugin.wasm "$TMP/rc.o" "$TMP/rc_mini.o"
 
 rm -f build/trueseason.calcite
+mkdir -p "$TMP/package/assets"
+cp plugin.toml "$TMP/package/plugin.toml"
+cp build/plugin.wasm "$TMP/package/plugin.wasm"
+cp docs/DESCRIPTION.md "$TMP/package/assets/description.md"
 if command -v "$CALCITE" >/dev/null 2>&1 || [ -x "$CALCITE" ]; then
-    mkdir -p "$TMP/package"
-    cp plugin.toml "$TMP/package/plugin.toml"
-    cp build/plugin.wasm "$TMP/package/plugin.wasm"
     "$CALCITE" --pack-plugin "$TMP/package"
     cp "$TMP/package.calcite" build/trueseason.calcite
 else
     echo "warning: calcite CLI not found (set CALCITE=/path/to/calcite); using zip fallback — the plugin store requires calcite --pack-plugin" >&2
-    zip -q -j build/trueseason.calcite plugin.toml build/plugin.wasm
+    (cd "$TMP/package" && zip -q -r "$ROOT/build/trueseason.calcite" plugin.toml plugin.wasm assets/description.md)
 fi
 
 echo "Built build/trueseason.calcite"
