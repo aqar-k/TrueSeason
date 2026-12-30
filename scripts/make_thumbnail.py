@@ -390,25 +390,11 @@ font_title = ImageFont.truetype(FONT_BOLD, 150)
 font_sub = ImageFont.truetype(FONT_BOLD, 46)
 tx, ty = 64, 48
 tb = d.textbbox((0, 0), title, font=font_title)
-sb = d.textbbox((0, 0), sub, font=font_sub)
 
-# soft dark band behind text for contrast
-band = Image.new("RGBA", out.size, (0, 0, 0, 0))
-bd = ImageDraw.Draw(band)
-for i in range(150):
-    a = int(120 * (1 - i / 150.0) ** 1.5)
-    bd.rectangle([0, i, 1100, i + 1], fill=(8, 22, 78, a))
-out = Image.alpha_composite(out, band).convert("RGBA")
-d = ImageDraw.Draw(out)
-
-for off, col in [((5, 6), (6, 16, 60)), ((3, 4), (6, 16, 60)), ((2, 2), (6, 16, 60))]:
-    d.text((tx + off[0], ty + off[1]), title, font=font_title, fill=col)
+# flat white text, no shadow/band/outline (matches the other store cards)
 d.text((tx, ty), title, font=font_title, fill=WHITE)
-
 sy = ty + tb[3] + 26
-for off in [(3, 4), (2, 2)]:
-    d.text((tx + 2 + off[0], sy + off[1]), sub, font=font_sub, fill=(6, 16, 60))
-d.text((tx + 2, sy), sub, font=font_sub, fill=PALE)
+d.text((tx, sy), sub, font=font_sub, fill=WHITE)
 
 out = out.convert("RGB")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
