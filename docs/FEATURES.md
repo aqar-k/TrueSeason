@@ -1,7 +1,7 @@
 # Feature mapping
 
-TrueSeason — a Calcite port of RealChunk (beta 0.8.0, MC 26.3 Fabric) as a
-native Calcite WASM plugin.
+TrueSeason — a native Calcite WASM plugin inspired by RealChunk (beta 0.8.0,
+MC 26.3 Fabric).
 
 ## Implemented
 
@@ -57,7 +57,7 @@ native Calcite WASM plugin.
 
 ## Feature mapping
 
-| RealChunk feature | Calcite implementation | Status |
+| Feature | Implementation | Status |
 | --- | --- | --- |
 | 7-day seasons, 28-day year, late-summer start, config length/override | Season clock over `world_state.day`, action-bar season/day/temp/wind display, `/season set`, `/season timelapse` | Supported (action bar replaces client HUD) |
 | Wind direction, gusts, gales, fall gales | Global wind model, periodic gusts and 2–4 minute gales, `/season wind`, `/season storm gale` | Supported |
@@ -84,4 +84,4 @@ native Calcite WASM plugin.
 | Moving dunes/snow/leaf drifts | Windward erosion + downwind lee deposition, 15-block limit, water/obstacle guard, open-sky room guard, `dunes` toggle (off by default) | Supported (`/season dunes`, no custom gamerule API) |
 | Temperature model, heat rising through blocks/copper, roofs melt, smoke, thermals, lava/sand glass, magma ocean strips | Local heat-source sampling with vertical weighting, copper flood, roof/snow melt, campfire smoke particles, elytra thermals, lava→glass, Nether heat ambient | Supported (per loaded chunk) |
 | Skeleton→stray in blizzard, zombie→husk in summer | Entity box scan converts exposed mobs via spawn/remove | Supported (best effort) |
-| Leaf color transition down mountains, custom HUD/world map, custom particles, custom blocks/items, seasonal crop growth blocking | Client-side rendering/game rules not available through server plugin API | Not ported; see `LIMITATIONS.md` |
+| Leaf color transition down mountains, custom HUD/world map, custom particles, custom blocks/items, seasonal crop growth blocking | Client-side rendering/game rules not available through server plugin API | Not implemented; see `LIMITATIONS.md` |

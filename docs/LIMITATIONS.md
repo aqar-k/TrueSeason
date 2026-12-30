@@ -1,8 +1,8 @@
-# Limitations — not portable through the Calcite WASM API
+# Limitations — not possible through the Calcite WASM API
 
-These are features of the original RealChunk mod that cannot be reproduced by
-a server-side WASM plugin. Each lists the reason and the approximation used instead (where
-one exists).
+Features inspired by RealChunk that cannot be reproduced by a server-side WASM
+plugin. Each lists the reason and the approximation used instead (where one
+exists).
 
 ## World / API limits
 - **`live_biome` / biome-accurate rules** — WASM plugins cannot be granted the

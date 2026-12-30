@@ -1,13 +1,9 @@
 # TrueSeason
 
-A native server plugin for [Calcite](https://calcitemc.com): a port of the
-RealChunk seasons/wind/temperature feature set
-([realchunk.com](https://realchunk.com/), Fabric MC 26.3, beta 0.8.0) to
-Calcite's server plugin API. It works for both **Java** and **Bedrock
+A native server plugin for [Calcite](https://calcitemc.com) that adds realistic
+seasons, wind, moving dunes and temperature. Inspired by
+[RealChunk](https://realchunk.com/). Works for both **Java** and **Bedrock
 (Geyser)** players with no client mods.
-
-> Plugin id `realchunk` is kept in `plugin.toml` for compatibility with
-> existing installs; display name and commands are TrueSeason (`/season`).
 
 ![preview](assets/preview.png)
 
@@ -21,7 +17,7 @@ Calcite's server plugin API. It works for both **Java** and **Bedrock
   players. Includes:
   - winter snow stacking, ice freezing, blizzards, freezing damage, roof snow
     collapse at 8 layers, snowmelting in spring and near heat
-  - spring ice/snow melt, burned-ground regrowth, leaf crown regrowth
+  - spring ice/snow melt, burned-ground regrowth, stripped-tree crown regrowth
   - summer drought grass, shallow-pond evaporation, lightning fires
   - fall leaf thinning/falling leaves
   - moving dunes/snow/leaf drifts (off by default; per-area confinement for
@@ -39,7 +35,7 @@ Calcite's server plugin API. It works for both **Java** and **Bedrock
   `.mcpack`s for fall and winter leaf textures. Published at runtime with
   download links offered on join and via `/season pack`.
 
-See [`docs/FEATURES.md`](docs/FEATURES.md) for the full feature mapping and
+See [`docs/FEATURES.md`](docs/FEATURES.md) for the full feature list and
 [`docs/LIMITATIONS.md`](docs/LIMITATIONS.md) for what the Calcite WASM API
 does not allow.
 
@@ -53,7 +49,7 @@ does not allow.
 1. Download `build/realchunk.calcite` from this repository (or build it — see
    below).
 2. Copy it into your Calcite server's `plugins/` folder as
-   `realchunk.calcite`.
+   `realchunk.calcite` (plugin id `realchunk`).
 3. Allow the plugin to run globally:
    - add `realchunk` to `trusted-plugins` in `calcite.properties`
    - grant the declared capabilities in `plugins/capabilities.toml`
@@ -65,7 +61,7 @@ On first tick the plugin writes its config/state to
 
 ## Commands
 
-`/season` — permission node `realchunk.use` (op level 2 by default):
+`/season` — permission node `trueseason.use` (op level 2 by default):
 
 | Command | Description |
 | --- | --- |
@@ -124,13 +120,13 @@ wasm-ld --no-entry \
 zip -q -j build/realchunk.calcite plugin.toml build/plugin.wasm
 ```
 
-### Plugin capabilities
+### Plugin manifest
 
 `plugin.toml` declares:
 
 ```toml
 id = "realchunk"
-name = "RealChunk"
+name = "TrueSeason"
 version = "0.1.0"
 api_version = "1.24"
 capabilities = ["events", "commands", "world_write", "whole_world", "persistence"]
@@ -146,12 +142,12 @@ include/calcite_v1.h Calcite plugin API header
 packs/build_packs.py seasonal pack generator
 packs/out/           generated Java + Bedrock packs
 scripts/build.sh     build script
-docs/                feature mapping and limitations
+docs/                feature list and limitations
 build/               built plugin artifacts
 assets/              README media
 ```
 
 ## Credits & license
 
-Port inspired by [RealChunk](https://realchunk.com/). Released under the
+Inspired by [RealChunk](https://realchunk.com/). Released under the
 [MIT License](LICENSE).
