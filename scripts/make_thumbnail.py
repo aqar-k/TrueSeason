@@ -107,7 +107,7 @@ for _ in range(90):
                 px[x + dx, y + dy] = BG4
 
 # moon (upper right)
-MX, MY, MR = 412, 56, 21
+MX, MY, MR = 410, 62, 29
 for y in range(MY - MR - 2, MY + MR + 3):
     for x in range(MX - MR - 2, MX + MR + 3):
         if 0 <= x < LW and 0 <= y < LH:
@@ -155,7 +155,7 @@ def cloud_shape(w):
     ]
 
 
-for cx, cy, cw in [(300, 58, 46), (370, 118, 62), (262, 112, 38)]:
+for cx, cy, cw in [(336, 74, 46), (372, 120, 62), (246, 106, 38)]:
     cloud(cx, cy, cw, cloud_shape(cw))
 
 # distant mountain ridges (two dithered layers)
@@ -181,7 +181,7 @@ def zone(x):
 
 def ground_top(x):
     t = x / float(LW) * math.tau
-    h = 196 + 9 * math.sin(t * 1.4 + 0.5) + 4 * math.sin(t * 3.3 + 1.2)
+    h = 180 + 11 * math.sin(t * 1.4 + 0.5) + 5 * math.sin(t * 3.3 + 1.2)
     return int(round(h / 2.0) * 2)  # 2px steps -> blocky terrain
 
 
@@ -299,21 +299,8 @@ def pine_tree(x, base_y, size):
         y += 2
 
 
-# trees per season
-for x, sz in [(54, 0.95), (150, 1.0), (246, 0.95), (300, 1.05), (394, 1.05), (432, 0.9)]:
-    z = zone(x)
-    by = GTOP[x] + 2
-    if z == 0:
-        tree_clusters(x, by, sz, SPR_L, SPR, SPR_D, 3)
-    elif z == 1:
-        tree_clusters(x, by, sz, GRASS_L, SUM, SUM_D, 3)
-    elif z == 2:
-        tree_clusters(x, by, sz, GOLD, AUT, AUT_D, 3)
-    else:
-        pine_tree(x, by, sz)
-
-# smaller background trees
-for x, sz in [(98, 0.65), (200, 0.7), (342, 0.7), (454, 0.65)]:
+# smaller background trees first (peek between the big foreground trees)
+for x, sz in [(20, 0.8), (116, 0.75), (176, 0.8), (236, 0.75), (292, 0.78), (348, 0.75), (468, 0.78)]:
     z = zone(x)
     by = GTOP[x] + 2
     if z == 0:
@@ -322,6 +309,19 @@ for x, sz in [(98, 0.65), (200, 0.7), (342, 0.7), (454, 0.65)]:
         tree_clusters(x, by, sz, GRASS_L, SUM, SUM_D, 2)
     elif z == 2:
         tree_clusters(x, by, sz, AUT_L, AUT, AUT_D, 2)
+    else:
+        pine_tree(x, by, sz)
+
+# big foreground trees per season
+for x, sz in [(52, 1.28), (98, 1.05), (150, 1.3), (206, 1.08), (266, 1.32), (326, 1.08), (394, 1.32), (444, 1.05)]:
+    z = zone(x)
+    by = GTOP[x] + 2
+    if z == 0:
+        tree_clusters(x, by, sz, SPR_L, SPR, SPR_D, 3)
+    elif z == 1:
+        tree_clusters(x, by, sz, GRASS_L, SUM, SUM_D, 3)
+    elif z == 2:
+        tree_clusters(x, by, sz, GOLD, AUT, AUT_D, 3)
     else:
         pine_tree(x, by, sz)
 
@@ -386,14 +386,15 @@ d = ImageDraw.Draw(out)
 # ---- title + tagline (crisp, top-left like the other Calcite cards) ----
 title = "TrueSeason"
 sub = "Seasons, wind and dunes for Calcite"
-font_title = ImageFont.truetype(FONT_BOLD, 150)
-font_sub = ImageFont.truetype(FONT_BOLD, 46)
-tx, ty = 64, 48
+font_title = ImageFont.truetype(FONT_BOLD, 196)
+font_sub = ImageFont.truetype(FONT_BOLD, 58)
 tb = d.textbbox((0, 0), title, font=font_title)
-
+sb = d.textbbox((0, 0), sub, font=font_sub)
+tx = 72
+ty = 56 - tb[1]
 # flat white text, no shadow/band/outline (matches the other store cards)
 d.text((tx, ty), title, font=font_title, fill=WHITE)
-sy = ty + tb[3] + 26
+sy = ty + tb[3] + 24 - sb[1]
 d.text((tx, sy), sub, font=font_sub, fill=WHITE)
 
 out = out.convert("RGB")
